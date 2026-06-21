@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TransferX — File Transfer & Organizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#060608;
+  --bg2:#0e0e12;
+  --bg3:#16161c;
+  --bg4:#1e1e26;
+  --border:#1e1e28;
+  --border2:#2a2a38;
+  --text:#eeeef4;
+  --text2:#7777a0;
+  --text3:#33334a;
+  --accent:#6c63ff;
+  --accent2:#4c44cc;
+  --accent-g:rgba(108,99,255,0.15);
+  --accent-dim:rgba(108,99,255,0.08);
+  --send:#ff6b6b;
+  --recv:#00e5a0;
+  --yellow:#ffd166;
+  --font:'Space Grotesk',sans-serif;
+  --mono:'Space Mono',monospace;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+/* ── SETUP ── */
+#setup{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:24px;
+  position:relative;overflow:hidden;
+}
+#setup::before{
+  content:'';position:absolute;top:-100px;left:50%;transform:translateX(-50%);
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(108,99,255,.07) 0%,transparent 70%);
+  pointer-events:none;
+}
+.setup-icon{font-size:48px;margin-bottom:12px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.setup-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:4px;color:var(--accent);margin-bottom:8px;text-align:center}
+.setup-h1{font-size:32px;font-weight:700;letter-spacing:-1px;margin-bottom:6px;text-align:center}
+.setup-sub{color:var(--text2);font-size:13px;text-align:center;margin-bottom:36px;line-height:1.6}
+.setup-card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:400px}
+.field-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--text2);text-transform:uppercase;margin-bottom:8px;display:block}
+.field-input{
+  width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;
+  color:var(--text);font-family:var(--font);font-size:14px;padding:13px 16px;
+  outline:none;transition:border-color .2s;margin-bottom:18px
+}
+.field-input:focus{border-color:var(--accent)}
+.field-input::placeholder{color:var(--text3)}
+.api-hint{font-size:11px;color:var(--text3);margin-top:-12px;margin-bottom:18px;line-height:1.5}
+.api-hint a{color:var(--accent);text-decoration:none}
+.btn-primary{
+  width:100%;background:var(--accent);color:#fff;border:none;border-radius:13px;
+  font-family:var(--font);font-weight:700;font-size:15px;padding:15px;
+  cursor:pointer;letter-spacing:.3px;transition:all .2s;
+}
+.btn-primary:hover{background:#7c74ff;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+
+/* ── APP SHELL ── */
+#app{display:none;min-height:100vh;flex-direction:column;padding-bottom:80px}
+
+/* NAV */
+.topnav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;
+  background:rgba(6,6,8,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:2px;font-weight:700}
+.nav-user{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:20px;
+  padding:6px 12px 6px 8px;font-size:13px;font-weight:500;cursor:pointer;
+}
+.nav-avatar{
+  width:24px;height:24px;border-radius:50%;background:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff
+}
+.nav-storage{font-family:var(--mono);font-size:10px;color:var(--text2)}
+
+/* BOTTOM TAB */
+.bottom-tab{
+  position:fixed;bottom:0;left:0;right:0;z-index:100;
+  display:flex;background:rgba(10,10,14,.97);
+  border-top:1px solid var(--border);backdrop-filter:blur(16px);
+}
+.tab-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:10px 0 12px;cursor:pointer;transition:all .2s;border:none;background:none;
+  color:var(--text3);font-family:var(--font);
+}
+.tab-item.active{color:var(--accent)}
+.tab-icon{font-size:20px;margin-bottom:3px;display:block}
+.tab-label{font-size:10px;font-family:var(--mono);letter-spacing:.5px}
+
+/* PAGES */
+.page{display:none;padding:0 0 16px}
+.page.active{display:block}
+
+/* SECTION LABEL */
+.sec-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:3px;
+  color:var(--text2);text-transform:uppercase;
+  padding:20px 18px 10px;
+}
+
+/* ── HOME PAGE ── */
+.hero-strip{
+  margin:16px 18px;
+  background:linear-gradient(135deg,var(--bg2) 0%,var(--bg3) 100%);
+  border:1px solid var(--border2);border-radius:18px;
+  padding:20px;position:relative;overflow:hidden;
+}
+.hero-strip::before{
+  content:'✈';position:absolute;right:-10px;top:-10px;
+  font-size:80px;opacity:.05;
+}
+.hero-greeting{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--text2);margin-bottom:4px}
+.hero-name{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+.hero-tagline{font-size:13px;color:var(--text2);margin-top:4px}
+.storage-bar-wrap{margin-top:16px}
+.storage-row{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:6px}
+.storage-used{font-family:var(--mono);color:var(--text)}
+.storage-bar-bg{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.storage-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),#a78bfa);border-radius:3px;transition:width .6s ease}
+
+/* ACTION CARDS */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px 4px}
+.action-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:16px;
+  padding:20px 16px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.action-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.action-card:active{transform:scale(.97)}
+.action-card.send::before{content:'';position:absolute;inset:0;background:rgba(255,107,107,.04)}
+.action-card.recv::before{content:'';position:absolute;inset:0;background:rgba(0,229,160,.04)}
+.ac-icon{font-size:28px;margin-bottom:10px}
+.ac-title{font-size:15px;font-weight:700;margin-bottom:3px}
+.ac-sub{font-size:11px;color:var(--text2)}
+.ac-badge{
+  position:absolute;top:12px;right:12px;
+  font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:20px;
+}
+.ac-badge.send{background:rgba(255,107,107,.15);color:var(--send);border:1px solid rgba(255,107,107,.2)}
+.ac-badge.recv{background:rgba(0,229,160,.15);color:var(--recv);border:1px solid rgba(0,229,160,.2)}
+
+/* RECENT ITEMS */
+.file-list{padding:0 18px;display:flex;flex-direction:column;gap:8px}
+.file-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:13px;
+  padding:12px 14px;cursor:pointer;transition:all .2s;
+  animation:slide-in .3s ease;
+}
+@keyframes slide-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.file-item:hover{border-color:var(--border2)}
+.file-thumb{
+  width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{font-size:11px;color:var(--text2);margin-top:2px}
+.file-tag{
+  font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:10px;
+  white-space:nowrap;flex-shrink:0;
+}
+.tag-sent{background:rgba(255,107,107,.1);color:var(--send);border:1px solid rgba(255,107,107,.15)}
+.tag-recv{background:rgba(0,229,160,.1);color:var(--recv);border:1px solid rgba(0,229,160,.15)}
+.tag-saved{background:rgba(108,99,255,.1);color:var(--accent);border:1px solid rgba(108,99,255,.15)}
+.file-del{
+  background:none;border:1px solid var(--border2);border-radius:8px;
+  color:var(--text3);cursor:pointer;padding:5px 8px;font-size:12px;
+  transition:all .2s;flex-shrink:0;
+}
+.file-del:hover{border-color:#ff4444;color:#ff4444}
+
+/* ── SEND PAGE ── */
+.send-area{
+  margin:12px 18px;border:2px dashed var(--border2);border-radius:18px;
+  padding:32px 20px;text-align:center;cursor:pointer;
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.send-area:hover,.send-area.drag{border-color:var(--accent);background:var(--accent-dim)}
+.send-area-icon{font-size:40px;margin-bottom:10px}
+.send-area-title{font-size:16px;font-weight:600;margin-bottom:4px}
+.send-area-sub{font-size:12px;color:var(--text2)}
+#file-input{display:none}
+
+.send-queue{padding:0 18px;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.queue-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:12px 14px;
+}
+.queue-thumb{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.queue-info{flex:1;min-width:0}
+.queue-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-size{font-size:11px;color:var(--text2);margin-top:1px}
+.queue-prog-wrap{margin-top:6px}
+.queue-prog-bg{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.queue-prog-fill{height:100%;background:var(--send);border-radius:2px;transition:width .3s ease}
+.queue-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;padding:4px;flex-shrink:0}
+.queue-del:hover{color:#ff4444}
+
+.code-display{
+  margin:0 18px 16px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:16px;padding:20px;text-align:center;display:none;
+}
+.code-label{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--text2);margin-bottom:10px}
+.code-val{
+  font-family:var(--mono);font-size:36px;font-weight:700;
+  color:var(--accent);letter-spacing:8px;margin-bottom:12px;
+}
+.code-sub{font-size:12px;color:var(--text2);margin-bottom:16px}
+.code-actions{display:flex;gap:8px;justify-content:center}
+.btn-outline{
+  background:transparent;border:1px solid var(--border2);color:var(--text2);
+  border-radius:10px;font-family:var(--font);font-size:13px;padding:9px 16px;
+  cursor:pointer;transition:all .2s;
+}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── RECEIVE PAGE ── */
+.recv-form{margin:12px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:24px}
+.code-input-row{display:flex;gap:10px;margin-bottom:0}
+.code-inp{
+  flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;
+  color:var(--text);font-family:var(--mono);font-size:22px;
+  padding:14px 16px;outline:none;text-align:center;letter-spacing:6px;
+  transition:border-color .2s;
+}
+.code-inp:focus{border-color:var(--accent)}
+.btn-recv{
+  background:var(--recv);color:#000;border:none;border-radius:12px;
+  font-family:var(--font);font-weight:700;font-size:14px;padding:14px 20px;
+  cursor:pointer;transition:all .2s;
+}
+.btn-recv:hover{background:#33eeaa}
+
+.recv-preview{
+  margin:12px 18px;background:var(--bg2);border:1px solid var(--recv);
+  border-radius:18px;padding:20px;display:none;
+}
+.recv-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.recv-icon-big{font-size:32px}
+.recv-info-big{flex:1}
+.recv-filename{font-size:15px;font-weight:700}
+.recv-size{font-size:12px;color:var(--text2);margin-top:2px}
+.dl-prog-wrap{margin-bottom:14px}
+.dl-prog-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text2);margin-bottom:6px}
+.dl-prog-bg{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.dl-prog-fill{height:100%;background:var(--recv);border-radius:3px;width:0;transition:width .3s}
+.btn-dl{
+  width:100%;background:var(--recv);color:#000;border:none;border-radius:12px;
+  font-family:var(--font);font-weight:700;font-size:14px;padding:13px;cursor:pointer;
+}
+
+/* ── BOARDSAVE (Links) PAGE ── */
+.link-input-wrap{margin:12px 18px;display:flex;flex-direction:column;gap:10px}
+.link-row{display:flex;gap:10px}
+.link-inp{
+  flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:13px;
+  color:var(--text);font-family:var(--font);font-size:14px;padding:13px 16px;
+  outline:none;transition:border-color .2s;
+}
+.link-inp:focus{border-color:var(--accent)}
+.link-inp::placeholder{color:var(--text3)}
+.btn-save-link{
+  background:var(--accent);color:#fff;border:none;border-radius:13px;
+  font-family:var(--font);font-weight:700;font-size:13px;padding:13px 16px;cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+}
+.btn-save-link:hover{background:#7c74ff}
+
+.tag-filter{display:flex;gap:8px;padding:0 18px 12px;overflow-x:auto;scrollbar-width:none}
+.tag-filter::-webkit-scrollbar{display:none}
+.filter-chip{
+  background:var(--bg2);border:1px solid var(--border);border-radius:20px;
+  color:var(--text2);font-size:12px;padding:6px 14px;cursor:pointer;
+  white-space:nowrap;transition:all .2s;flex-shrink:0;
+}
+.filter-chip.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+
+.link-cards{padding:0 18px;display:flex;flex-direction:column;gap:10px}
+.link-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:14px;
+  padding:14px;cursor:pointer;transition:all .2s;animation:slide-in .3s ease;
+}
+.link-card:hover{border-color:var(--border2)}
+.lc-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.lc-favicon{
+  width:32px;height:32px;border-radius:8px;background:var(--bg3);
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;
+}
+.lc-meta{flex:1;min-width:0}
+.lc-title{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:2px}
+.lc-url{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-bottom{display:flex;align-items:center;gap:8px}
+.lc-tag{
+  font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:10px;
+  background:var(--accent-dim);color:var(--accent);border:1px solid rgba(108,99,255,.2);
+}
+.lc-date{font-size:10px;color:var(--text3);font-family:var(--mono);flex:1}
+.lc-open{
+  background:none;border:1px solid var(--border2);border-radius:8px;
+  color:var(--text2);font-size:12px;padding:4px 10px;cursor:pointer;transition:all .2s;
+}
+.lc-open:hover{border-color:var(--accent);color:var(--accent)}
+.lc-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:4px}
+.lc-del:hover{color:#ff4444}
+
+/* ── AI ASSISTANT ── */
+.ai-wrap{padding:0 18px 16px}
+.ai-card{background:var(--bg2);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.ai-head{
+  display:flex;align-items:center;gap:10px;padding:14px 16px;
+  border-bottom:1px solid var(--border);
+}
+.ai-pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.ai-title-text{font-size:13px;font-weight:600;flex:1}
+.ai-model-badge{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:1px}
+.ai-chat{padding:14px 16px;min-height:80px;max-height:200px;overflow-y:auto}
+.ai-msg{font-size:13px;line-height:1.7;color:var(--text2)}
+.ai-msg.loading{display:flex;align-items:center;gap:8px}
+.ai-dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);animation:dot .8s infinite ease-in-out}
+.ai-dots span:nth-child(2){animation-delay:.15s}
+.ai-dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+.ai-chips{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
+.ai-chip{
+  background:var(--bg3);border:1px solid var(--border2);border-radius:20px;
+  color:var(--text2);font-size:12px;padding:6px 12px;cursor:pointer;transition:all .2s;
+}
+.ai-chip:hover{border-color:var(--accent);color:var(--accent)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:32px 20px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.5}
+.empty-text{font-size:13px}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(40px);
+  background:var(--bg2);border:1px solid var(--accent);border-radius:12px;
+  padding:11px 20px;font-size:13px;color:var(--text);z-index:999;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);white-space:nowrap;
+  box-shadow:0 8px 32px rgba(108,99,255,.15);opacity:0;
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* MODAL */
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;
+  display:none;align-items:flex-end;backdrop-filter:blur(4px);
+}
+.modal.open{display:flex}
+.modal-sheet{
+  background:var(--bg2);border:1px solid var(--border);border-radius:22px 22px 0 0;
+  padding:22px 20px 40px;width:100%;max-height:85vh;overflow-y:auto;
+  animation:sheet-up .3s ease;
+}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:16px}
+
+/* SEND MODAL */
+.recipient-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.recipient-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:12px 14px;
+  cursor:pointer;transition:all .2s;
+}
+.recipient-item:hover{border-color:var(--accent)}
+.ri-avatar{width:36px;height:36px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.ri-info{flex:1}
+.ri-name{font-size:14px;font-weight:600}
+.ri-status{font-size:11px;color:var(--recv)}
+.ri-arrow{color:var(--text3);font-size:18px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ═══ SETUP ═══ -->
+<div id="setup">
+  <div class="setup-icon">✈️</div>
+  <div class="setup-eyebrow">TransferX</div>
+  <h1 class="setup-h1">File Transfer,<br>Reimagined</h1>
+  <p class="setup-sub">Send files instantly. Save links. Organize everything.</p>
+  <div class="setup-card">
+    <label class="field-label">Your Name</label>
+    <input class="field-input" id="s-name" placeholder="Enter your name" type="text">
+    <label class="field-label">OpenRouter API Key</label>
+    <input class="field-input" id="s-api" placeholder="sk-or-v1-..." type="password">
+    <p class="api-hint">Free key at <a href="https://openrouter.ai" target="_blank">openrouter.ai</a> — stored locally only.</p>
+    <button class="btn-primary" onclick="startApp()">Get Started 🚀</button>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="nav-logo">TRANSFERX</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="nav-storage" id="nav-storage">0 MB used</div>
+      <div class="nav-user" onclick="openSettings()">
+        <div class="nav-avatar" id="nav-avatar">?</div>
+        <span id="nav-name">—</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+    <div class="hero-strip">
+      <div class="hero-greeting">WELCOME BACK</div>
+      <div class="hero-name" id="hero-name">—</div>
+      <div class="hero-tagline">Ready to send or receive?</div>
+      <div class="storage-bar-wrap">
+        <div class="storage-row">
+          <span>BoardSave Storage</span>
+          <span class="storage-used" id="storage-used">0 / 4 GB</span>
+        </div>
+        <div class="storage-bar-bg">
+          <div class="storage-bar-fill" id="storage-bar" style="width:2%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <div class="action-card send" onclick="switchTab('send')">
+        <div class="ac-badge send">SEND</div>
+        <div class="ac-icon">📤</div>
+        <div class="ac-title">Send Files</div>
+        <div class="ac-sub">Share instantly with a code</div>
+      </div>
+      <div class="action-card recv" onclick="switchTab('recv')">
+        <div class="ac-badge recv">RECV</div>
+        <div class="ac-icon">📥</div>
+        <div class="ac-title">Receive</div>
+        <div class="ac-sub">Enter code to download</div>
+      </div>
+    </div>
+
+    <div class="sec-label">Recent Items</div>
+    <div class="file-list" id="recent-list">
+      <div class="empty"><div class="empty-icon">📂</div><div class="empty-text">No recent files yet</div></div>
+    </div>
+
+    <div class="sec-label" style="margin-top:8px">AI Assistant</div>
+    <div class="ai-wrap">
+      <div class="ai-card">
+        <div class="ai-head">
+          <div class="ai-pulse"></div>
+          <div class="ai-title-text">TransferX AI</div>
+          <div class="ai-model-badge">NEMOTRON FREE</div>
+        </div>
+        <div class="ai-chat">
+          <div class="ai-msg" id="home-ai-msg">Ask me anything about file sharing or productivity ✨</div>
+        </div>
+        <div class="ai-chips">
+          <div class="ai-chip" onclick="homeAI('compress')">📦 Compress tips</div>
+          <div class="ai-chip" onclick="homeAI('secure')">🔒 Secure transfer</div>
+          <div class="ai-chip" onclick="homeAI('organize')">🗂️ Organize files</div>
+          <div class="ai-chip" onclick="homeAI('formats')">📄 File formats</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEND PAGE -->
+  <div class="page" id="page-send">
+    <div class="sec-label">Upload Files</div>
+
+    <div class="send-area" id="send-area" onclick="document.getElementById('file-input').click()"
+      ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(event)">
+      <input type="file" id="file-input" multiple onchange="handleFiles(this.files)">
+      <div class="send-area-icon">📂</div>
+      <div class="send-area-title">Tap to select files</div>
+      <div class="send-area-sub">or drag & drop anything here</div>
+    </div>
+
+    <div class="sec-label" id="queue-label" style="display:none">Upload Queue</div>
+    <div class="send-queue" id="send-queue"></div>
+
+    <div style="padding:0 18px;margin-bottom:12px" id="send-btn-wrap" style="display:none">
+      <button class="btn-primary" onclick="simulateSend()" id="send-btn">Generate Transfer Code ✈️</button>
+    </div>
+
+    <div class="code-display" id="code-display">
+      <div class="code-label">TRANSFER CODE</div>
+      <div class="code-val" id="code-val">——</div>
+      <div class="code-sub">Share this code — expires in 7 days</div>
+      <div class="code-actions">
+        <button class="btn-outline" onclick="copyCode()">📋 Copy Code</button>
+        <button class="btn-outline" onclick="shareCode()">🔗 Share</button>
+      </div>
+    </div>
+
+    <div class="sec-label">Recent Sent</div>
+    <div class="file-list" id="sent-list">
+      <div class="empty"><div class="empty-icon">📤</div><div class="empty-text">No files sent yet</div></div>
+    </div>
+  </div>
+
+  <!-- RECEIVE PAGE -->
+  <div class="page" id="page-recv">
+    <div class="sec-label">Enter Transfer Code</div>
+    <div class="recv-form">
+      <div style="margin-bottom:16px;font-size:13px;color:var(--text2)">Get the 6-digit code from the sender</div>
+      <div class="code-input-row">
+        <input class="code-inp" id="recv-code" type="text" maxlength="6" placeholder="000000" oninput="this.value=this.value.toUpperCase()">
+        <button class="btn-recv" onclick="simulateReceive()">Receive</button>
+      </div>
+    </div>
+
+    <div class="recv-preview" id="recv-preview">
+      <div class="recv-header">
+        <div class="recv-icon-big" id="recv-icon">📄</div>
+        <div class="recv-info-big">
+          <div class="recv-filename" id="recv-fname">—</div>
+          <div class="recv-size" id="recv-fsize">—</div>
+        </div>
+      </div>
+      <div class="dl-prog-wrap">
+        <div class="dl-prog-label">
+          <span id="dl-pct">0%</span>
+          <span id="dl-speed">— KB/s</span>
+        </div>
+        <div class="dl-prog-bg"><div class="dl-prog-fill" id="dl-prog"></div></div>
+      </div>
+      <button class="btn-dl" id="dl-btn" onclick="downloadFile()">⬇ Download File</button>
+    </div>
+
+    <div class="sec-label">Received Files</div>
+    <div class="file-list" id="recv-list">
+      <div class="empty"><div class="empty-icon">📥</div><div class="empty-text">No files received yet</div></div>
+    </div>
+  </div>
+
+  <!-- BOARDSAVE PAGE -->
+  <div class="page" id="page-board">
+    <div class="sec-label">Save a Link</div>
+    <div class="link-input-wrap">
+      <div class="link-row">
+        <input class="link-inp" id="link-url" placeholder="Paste any URL here..." type="url">
+        <button class="btn-save-link" onclick="saveLink()">Save</button>
+      </div>
+      <input class="link-inp" id="link-title" placeholder="Title (optional)" type="text" style="margin-bottom:0">
+      <select class="link-inp" id="link-tag" style="margin-bottom:0;color:var(--text);background:var(--bg2)">
+        <option value="General" style="background:#0e0e12">General</option>
+        <option value="Work" style="background:#0e0e12">Work</option>
+        <option value="Design" style="background:#0e0e12">Design</option>
+        <option value="Dev" style="background:#0e0e12">Dev</option>
+        <option value="News" style="background:#0e0e12">News</option>
+        <option value="Video" style="background:#0e0e12">Video</option>
+        <option value="Tool" style="background:#0e0e12">Tool</option>
+      </select>
+    </div>
+
+    <div class="tag-filter" id="tag-filter">
+      <div class="filter-chip active" data-tag="All" onclick="filterLinks('All',this)">All</div>
+      <div class="filter-chip" data-tag="Work" onclick="filterLinks('Work',this)">Work</div>
+      <div class="filter-chip" data-tag="Design" onclick="filterLinks('Design',this)">Design</div>
+      <div class="filter-chip" data-tag="Dev" onclick="filterLinks('Dev',this)">Dev</div>
+      <div class="filter-chip" data-tag="News" onclick="filterLinks('News',this)">News</div>
+      <div class="filter-chip" data-tag="Video" onclick="filterLinks('Video',this)">Video</div>
+      <div class="filter-chip" data-tag="Tool" onclick="filterLinks('Tool',this)">Tool</div>
+      <div class="filter-chip" data-tag="General" onclick="filterLinks('General',this)">General</div>
+    </div>
+
+    <div class="link-cards" id="link-cards">
+      <div class="empty"><div class="empty-icon">🔖</div><div class="empty-text">No links saved yet</div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TAB -->
+  <div class="bottom-tab">
+    <button class="tab-item active" id="tab-home" onclick="switchTab('home')">
+      <span class="tab-icon">🏠</span>
+      <span class="tab-label">HOME</span>
+    </button>
+    <button class="tab-item" id="tab-send" onclick="switchTab('send')">
+      <span class="tab-icon">📤</span>
+      <span class="tab-label">SEND</span>
+    </button>
+    <button class="tab-item" id="tab-recv" onclick="switchTab('recv')">
+      <span class="tab-icon">📥</span>
+      <span class="tab-label">RECEIVE</span>
+    </button>
+    <button class="tab-item" id="tab-board" onclick="switchTab('board')">
+      <span class="tab-icon">🔖</span>
+      <span class="tab-label">BOARDSAVE</span>
+    </button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal" id="settings-modal" onclick="closeModal(event,'settings-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Settings</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:14px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;font-family:var(--mono);letter-spacing:1px">NAME</div>
+        <div id="set-name" style="font-size:15px;font-weight:600">—</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:14px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;font-family:var(--mono);letter-spacing:1px">API KEY</div>
+        <div id="set-api" style="font-size:13px;color:var(--text2);font-family:var(--mono)">—</div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:14px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px;font-family:var(--mono);letter-spacing:1px">PLAN</div>
+        <div style="font-size:15px;font-weight:600;color:var(--recv)">Free — 4 GB BoardSave</div>
+      </div>
+    </div>
+    <button style="width:100%;background:transparent;border:1px solid #ff4444;color:#ff4444;border-radius:12px;font-family:var(--font);font-size:14px;font-weight:600;padding:13px;cursor:pointer;margin-top:20px" onclick="resetAll()">Reset All Data</button>
+    <button class="btn-primary" style="margin-top:10px" onclick="document.getElementById('settings-modal').classList.remove('open')">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ─────────────────────────────────────────────────────
+let S = {
+  name:'', apiKey:'',
+  sentFiles:[],    // {name,size,emoji,code,date}
+  recvFiles:[],    // {name,size,emoji,date}
+  links:[],        // {url,title,tag,favicon,date}
+  currentCode:null,
+  pendingRecv:null,
+};
+
+// ─── FILE HELPERS ──────────────────────────────────────────────
+function fileEmoji(name){
+  const ext = name.split('.').pop().toLowerCase();
+  const map={png:'🖼️',jpg:'🖼️',jpeg:'🖼️',gif:'🎞️',webp:'🖼️',mp4:'🎬',mov:'🎬',avi:'🎬',mp3:'🎵',wav:'🎵',pdf:'📄',doc:'📝',docx:'📝',xls:'📊',xlsx:'📊',ppt:'📑',pptx:'📑',zip:'🗜️',rar:'🗜️',txt:'📃',html:'🌐',css:'🎨',js:'⚡',py:'🐍',apk:'📱',exe:'⚙️'};
+  return map[ext] || '📁';
+}
+function fmtSize(bytes){
+  if(bytes<1024)return bytes+'B';
+  if(bytes<1048576)return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+function genCode(){return Math.random().toString(36).substr(2,6).toUpperCase()}
+function fmtDate(d){return new Date(d).toLocaleDateString('en',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+function save(){localStorage.setItem('transferx',JSON.stringify(S))}
+function getDomain(url){try{return new URL(url).hostname.replace('www.','')}catch{return url}}
+function getFavicon(url){try{return `https://www.google.com/s2/favicons?sz=64&domain=${new URL(url).hostname}`}catch{return null}}
+
+// ─── SETUP ────────────────────────────────────────────────────
+function startApp(){
+  const name = document.getElementById('s-name').value.trim();
+  if(!name){showToast('Enter your name first');return}
+  S.name = name;
+  S.apiKey = document.getElementById('s-api').value.trim();
+  save(); launch();
+}
+
+window.addEventListener('load',()=>{
+  const saved = localStorage.getItem('transferx');
+  if(saved){S={...S,...JSON.parse(saved)};launch()}
+});
+
+function launch(){
+  document.getElementById('setup').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('app').style.flexDirection='column';
+  updateNav();
+  renderRecent();
+  renderSent();
+  renderRecv();
+  renderLinks('All');
+  if(S.apiKey) loadHomeAI();
+}
+
+function updateNav(){
+  document.getElementById('nav-name').textContent = S.name;
+  document.getElementById('nav-avatar').textContent = S.name[0].toUpperCase();
+  document.getElementById('hero-name').textContent = S.name;
+  const totalMB = S.links.length * 0.01 + S.sentFiles.length * 0.5;
+  document.getElementById('nav-storage').textContent = totalMB.toFixed(1)+' MB';
+  document.getElementById('storage-used').textContent = totalMB.toFixed(0)+' MB / 4 GB';
+  document.getElementById('storage-bar').style.width = Math.min(totalMB/40,100)+'%';
+  document.getElementById('set-name').textContent = S.name;
+  document.getElementById('set-api').textContent = S.apiKey ? '●●●●●●'+S.apiKey.slice(-4) : 'Not set';
+}
+
+// ─── TABS ──────────────────────────────────────────────────────
+function switchTab(tab){
+  ['home','send','recv','board'].forEach(t=>{
+    document.getElementById('page-'+t).classList.remove('active');
+    document.getElementById('tab-'+t).classList.remove('active');
+  });
+  document.getElementById('page-'+tab).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── RECENT ───────────────────────────────────────────────────
+function renderRecent(){
+  const el = document.getElementById('recent-list');
+  const all = [
+    ...S.sentFiles.slice(-3).map(f=>({...f,dir:'sent'})),
+    ...S.recvFiles.slice(-3).map(f=>({...f,dir:'recv'})),
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,6);
+
+  if(!all.length){el.innerHTML='<div class="empty"><div class="empty-icon">📂</div><div class="empty-text">No recent files yet</div></div>';return}
+  el.innerHTML = all.map((f,i)=>`
+    <div class="file-item">
+      <div class="file-thumb" style="background:${f.dir==='sent'?'rgba(255,107,107,.1)':'rgba(0,229,160,.1)'}">${f.emoji||fileEmoji(f.name)}</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${f.size} · ${fmtDate(f.date)}</div>
+      </div>
+      <span class="file-tag ${f.dir==='sent'?'tag-sent':'tag-recv'}">${f.dir==='sent'?'SENT':'RECV'}</span>
+    </div>
+  `).join('');
+}
+
+// ─── SEND ──────────────────────────────────────────────────────
+let sendQueue=[];
+function handleFiles(files){
+  Array.from(files).forEach(f=>{
+    sendQueue.push({name:f.name,size:fmtSize(f.size),emoji:fileEmoji(f.name),rawSize:f.size,file:f});
+  });
+  renderQueue();
+}
+function dragOver(e){e.preventDefault();document.getElementById('send-area').classList.add('drag')}
+function dragLeave(){document.getElementById('send-area').classList.remove('drag')}
+function dropFiles(e){e.preventDefault();dragLeave();handleFiles(e.dataTransfer.files)}
+
+function renderQueue(){
+  const q = document.getElementById('send-queue');
+  const lbl = document.getElementById('queue-label');
+  const wrap = document.getElementById('send-btn-wrap');
+  if(!sendQueue.length){q.innerHTML='';lbl.style.display='none';wrap.style.display='none';return}
+  lbl.style.display='block';
+  wrap.style.display='block';
+  q.innerHTML = sendQueue.map((f,i)=>`
+    <div class="queue-item">
+      <div class="queue-thumb" style="background:rgba(255,107,107,.1)">${f.emoji}</div>
+      <div class="queue-info">
+        <div class="queue-name">${f.name}</div>
+        <div class="queue-size">${f.size}</div>
+        <div class="queue-prog-wrap"><div class="queue-prog-bg"><div class="queue-prog-fill" id="qp-${i}" style="width:0%"></div></div></div>
+      </div>
+      <button class="queue-del" onclick="removeQueue(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeQueue(i){sendQueue.splice(i,1);renderQueue()}
+
+function simulateSend(){
+  if(!sendQueue.length){showToast('Add files first');return}
+  const btn = document.getElementById('send-btn');
+  btn.disabled=true;btn.textContent='Uploading...';
+
+  let prog=0;
+  const iv = setInterval(()=>{
+    prog+=Math.random()*15;
+    if(prog>100)prog=100;
+    sendQueue.forEach((_,i)=>{
+      const el=document.getElementById('qp-'+i);
+      if(el)el.style.width=prog+'%';
+    });
+    if(prog>=100){
+      clearInterval(iv);
+      const code=genCode();
+      S.currentCode=code;
+      sendQueue.forEach(f=>{
+        S.sentFiles.push({name:f.name,size:f.size,emoji:f.emoji,code,date:Date.now()});
+      });
+      save();
+      sendQueue=[];
+      renderQueue();
+      renderSent();
+      renderRecent();
+      document.getElementById('code-val').textContent=code;
+      document.getElementById('code-display').style.display='block';
+      btn.disabled=false;btn.textContent='Generate Transfer Code ✈️';
+      showToast('Files ready! Code: '+code);
+      updateNav();
+    }
+  },120);
+}
+
+function copyCode(){
+  navigator.clipboard.writeText(S.currentCode||'').then(()=>showToast('Code copied!')).catch(()=>showToast('Code: '+S.currentCode));
+}
+function shareCode(){
+  if(navigator.share){navigator.share({title:'Transfer Code',text:'Your TransferX code: '+(S.currentCode||'')}).catch(()=>{})}
+  else copyCode();
+}
+
+function renderSent(){
+  const el=document.getElementById('sent-list');
+  if(!S.sentFiles.length){el.innerHTML='<div class="empty"><div class="empty-icon">📤</div><div class="empty-text">No files sent yet</div></div>';return}
+  el.innerHTML=[...S.sentFiles].reverse().slice(0,8).map((f,i)=>`
+    <div class="file-item">
+      <div class="file-thumb" style="background:rgba(255,107,107,.1)">${f.emoji}</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${f.size} · Code: <span style="color:var(--accent);font-family:var(--mono)">${f.code}</span> · ${fmtDate(f.date)}</div>
+      </div>
+      <span class="file-tag tag-sent">SENT</span>
+    </div>
+  `).join('');
+}
+
+// ─── RECEIVE ───────────────────────────────────────────────────
+const MOCK_FILES=[
+  {name:'Project_Design.fig',size:'8.4 MB',emoji:'🎨'},
+  {name:'Meeting_Notes.pdf',size:'1.2 MB',emoji:'📄'},
+  {name:'App_Demo.mp4',size:'45.3 MB',emoji:'🎬'},
+  {name:'Source_Code.zip',size:'12.8 MB',emoji:'🗜️'},
+  {name:'Presentation.pptx',size:'5.1 MB',emoji:'📑'},
+  {name:'Dataset.xlsx',size:'3.7 MB',emoji:'📊'},
+];
+
+function simulateReceive(){
+  const code=document.getElementById('recv-code').value.trim().toUpperCase();
+  if(code.length<4){showToast('Enter a valid code');return}
+
+  // Check if matches a real sent file
+  const match = S.sentFiles.find(f=>f.code===code);
+  const mock = match || MOCK_FILES[Math.floor(Math.random()*MOCK_FILES.length)];
+
+  document.getElementById('recv-icon').textContent=mock.emoji;
+  document.getElementById('recv-fname').textContent=mock.name;
+  document.getElementById('recv-fsize').textContent=mock.size;
+  document.getElementById('recv-preview').style.display='block';
+
+  S.pendingRecv={name:mock.name,size:mock.size,emoji:mock.emoji};
+
+  let prog=0;
+  document.getElementById('dl-btn').disabled=true;
+  document.getElementById('dl-btn').textContent='Downloading...';
+
+  const iv=setInterval(()=>{
+    prog+=Math.random()*12;
+    if(prog>100)prog=100;
+    const spd=Math.floor(Math.random()*800+200);
+    document.getElementById('dl-prog').style.width=prog+'%';
+    document.getElementById('dl-pct').textContent=Math.round(prog)+'%';
+    document.getElementById('dl-speed').textContent=spd+' KB/s';
+    if(prog>=100){
+      clearInterval(iv);
+      document.getElementById('dl-btn').disabled=false;
+      document.getElementById('dl-btn').textContent='⬇ Download File';
+      showToast('Ready to download!');
+    }
+  },100);
+}
+
+function downloadFile(){
+  if(!S.pendingRecv){return}
+  const f=S.pendingRecv;
+  S.recvFiles.push({...f,date:Date.now()});
+  save();renderRecv();renderRecent();updateNav();
+  showToast('✅ '+f.name+' saved!');
+  document.getElementById('recv-preview').style.display='none';
+  document.getElementById('recv-code').value='';
+  S.pendingRecv=null;
+}
+
+function renderRecv(){
+  const el=document.getElementById('recv-list');
+  if(!S.recvFiles.length){el.innerHTML='<div class="empty"><div class="empty-icon">📥</div><div class="empty-text">No files received yet</div></div>';return}
+  el.innerHTML=[...S.recvFiles].reverse().slice(0,8).map((f,i)=>`
+    <div class="file-item">
+      <div class="file-thumb" style="background:rgba(0,229,160,.1)">${f.emoji}</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${f.size} · ${fmtDate(f.date)}</div>
+      </div>
+      <button class="file-del" onclick="deleteRecv(${S.recvFiles.length-1-i})">✕</button>
+    </div>
+  `).join('');
+}
+function deleteRecv(i){S.recvFiles.splice(i,1);save();renderRecv();renderRecent();showToast('Removed')}
+
+// ─── BOARDSAVE ─────────────────────────────────────────────────
+function saveLink(){
+  const url=document.getElementById('link-url').value.trim();
+  if(!url){showToast('Enter a URL first');return}
+  let finalUrl=url;
+  if(!/^https?:\/\//i.test(finalUrl))finalUrl='https://'+finalUrl;
+  const title=document.getElementById('link-title').value.trim()||getDomain(finalUrl);
+  const tag=document.getElementById('link-tag').value;
+  const favicon=getFavicon(finalUrl);
+  S.links.unshift({url:finalUrl,title,tag,favicon,date:Date.now()});
+  save();
+  document.getElementById('link-url').value='';
+  document.getElementById('link-title').value='';
+  renderLinks('All');
+  document.querySelector('[data-tag="All"]').click();
+  updateNav();
+  showToast('🔖 Link saved!');
+}
+
+let activeFilter='All';
+function filterLinks(tag,el){
+  activeFilter=tag;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderLinks(tag);
+}
+
+function renderLinks(filter){
+  const el=document.getElementById('link-cards');
+  const filtered=filter==='All'?S.links:S.links.filter(l=>l.tag===filter);
+  if(!filtered.length){el.innerHTML='<div class="empty"><div class="empty-icon">🔖</div><div class="empty-text">No saved links'+(filter!=='All'?' in '+filter:'')+' yet</div></div>';return}
+  el.innerHTML=filtered.map((l,fi)=>{
+    const ri=S.links.indexOf(l);
+    return `
+      <div class="link-card" onclick="openLink('${encodeURIComponent(l.url)}')">
+        <div class="lc-top">
+          <div class="lc-favicon">${l.favicon?`<img src="${l.favicon}" width="20" height="20" onerror="this.parentNode.innerHTML='🔗'" style="border-radius:4px">`:'🔗'}</div>
+          <div class="lc-meta">
+            <div class="lc-title">${l.title}</div>
+            <div class="lc-url">${getDomain(l.url)}</div>
+          </div>
+        </div>
+        <div class="lc-bottom">
+          <span class="lc-tag">${l.tag}</span>
+          <span class="lc-date">${fmtDate(l.date)}</span>
+          <button class="lc-open" onclick="event.stopPropagation();openLink('${encodeURIComponent(l.url)}')">Open ↗</button>
+          <button class="lc-del" onclick="event.stopPropagation();deleteLink(${ri})">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openLink(enc){window.open(decodeURIComponent(enc),'_blank')}
+function deleteLink(i){S.links.splice(i,1);save();renderLinks(activeFilter);updateNav();showToast('Link removed')}
+
+// ─── AI ────────────────────────────────────────────────────────
+async function callAI(prompt,targetEl){
+  if(!S.apiKey){
+    document.getElementById(targetEl).textContent='⚠️ Add OpenRouter API key in Settings';
+    return;
+  }
+  const el=document.getElementById(targetEl);
+  el.innerHTML='<span class="ai-dots"><span></span><span></span><span></span></span>';
+  el.classList.add('loading');
+  try{
+    const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey,'HTTP-Referer':location.href,'X-Title':'TransferX'},
+      body:JSON.stringify({
+        model:'nvidia/llama-3.1-nemotron-ultra-253b:free',
+        messages:[
+          {role:'system',content:'You are a helpful assistant for a file transfer and productivity app. Keep responses short, practical, under 3 sentences. No markdown or asterisks.'},
+          {role:'user',content:prompt}
+        ],
+        max_tokens:150
+      })
+    });
+    const d=await r.json();
+    el.classList.remove('loading');
+    el.textContent=d.choices?.[0]?.message?.content?.trim()||'Could not get response.';
+  }catch{
+    el.classList.remove('loading');
+    el.textContent='⚠️ Connection error. Check API key.';
+  }
+}
+
+function homeAI(type){
+  const prompts={
+    compress:'Give me 2 quick tips for reducing file sizes before sharing.',
+    secure:'What are the 2 most important things to do for secure file transfers?',
+    organize:'How should I organize files on my device for easy sharing? 2 tips.',
+    formats:'What are the best file formats to use when sharing with others? Quick list.'
+  };
+  callAI(prompts[type],'home-ai-msg');
+}
+
+function loadHomeAI(){
+  const count=S.sentFiles.length+S.recvFiles.length+S.links.length;
+  callAI(`Welcome ${S.name} to their file transfer app. They have ${S.sentFiles.length} files sent, ${S.recvFiles.length} received, ${S.links.length} links saved. Give a 1-sentence personalized welcome and one quick productivity tip.`,'home-ai-msg');
+}
+
+// ─── SETTINGS / RESET ─────────────────────────────────────────
+function openSettings(){document.getElementById('settings-modal').classList.add('open');document.getElementById('set-api').textContent=S.apiKey?'●●●●'+S.apiKey.slice(-4):'Not set'}
+function closeModal(e,id){if(e.target.id===id)document.getElementById(id).classList.remove('open')}
+function resetAll(){if(confirm('Reset everything?')){localStorage.removeItem('transferx');location.reload()}}
+
+// ─── TOAST ────────────────────────────────────────────────────
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
